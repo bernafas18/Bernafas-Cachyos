@@ -100,7 +100,7 @@
         {
             "type": "command",
             "key": "\uf2db  CPU",
-            "text": "cores=$(nproc); phys=$(awk -F: '/^core id/{print $2}' /proc/cpuinfo | sort -u | wc -l); model=$(awk -F: '/model name/{gsub(/^[ \t]+|-Core Processor|\\([0-9]+-Core Processor\\)/,\"\",$2); sub(/ [0-9]+-Core$/,\"\",$2); gsub(/  +/ ,\" \",$2); print $2; exit}' /proc/cpuinfo); f=\"\"; for k in /sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq /sys/devices/system/cpu/cpufreq/policy0/cpuinfo_max_freq; do [ -r \"$k\" ] && { f=$(awk '{printf \" %.2fGHz\", $1/1000000}' \"$k\"); break; }; done; temp=$(for d in /sys/class/hwmon/hwmon*; do read -r n < \"$d/name\" 2>/dev/null; [ \"$n\" = zenpower ] && awk '{printf \"%.1f\u00b0C\", $1/1000}' \"$d/temp1_input\" && break; done); printf '%s-%sC/%sT%s (%s)' \"$model\" \"$phys\" \"$cores\" \"$f\" \"$temp\""
+            "text": "cores=$(nproc); phys=$(awk -F: '/^core id/{print $2}' /proc/cpuinfo | sort -u | wc -l); model=$(awk -F: '/model name/{gsub(/^[ \t]+|\\([0-9]+-Core Processor\\)|[0-9]+-Core Processor|-Core Processor/,\"\",$2); gsub(/ +/,\" \",$2); sub(/^ | $/,\"\",$2); print $2; exit}' /proc/cpuinfo); f=\"\"; for k in /sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq /sys/devices/system/cpu/cpufreq/policy0/cpuinfo_max_freq; do [ -r \"$k\" ] && { f=$(awk '{printf \" %.2fGHz\", $1/1000000}' \"$k\"); break; }; done; temp=$(for d in /sys/class/hwmon/hwmon*; do read -r n < \"$d/name\" 2>/dev/null; [ \"$n\" = zenpower ] && awk '{printf \"%.1f\u00b0C\", $1/1000}' \"$d/temp1_input\" && break; done); printf '%s %sC/%sT%s (%s)' \"$model\" \"$phys\" \"$cores\" \"$f\" \"$temp\""
         },
         {
             "type": "gpu",
@@ -135,7 +135,7 @@
         {
             "type": "command",
             "key": "\uf0a0  SATA",
-            "text": "df -h --output=source,fstype,used,size,pcent,target | awk '!seen[$1]++' | while read -r src fs used size pct mnt; do case \"$src\" in /dev/*) ;; *) continue;; esac; case \"$mnt\" in /boot*|/efi*) continue;; esac; pk=$(lsblk -no PKNAME \"$src\" 2>/dev/null | head -n1); [ -z \"$pk\" ] && pk=$(basename \"$src\"); [ \"$(lsblk -nso TRAN \"/dev/$pk\" 2>/dev/null | grep -m1 -o '[a-z][a-z]*')\" = sata ] || continue; t=$(for h in /sys/class/block/\"$pk\"/device/hwmon/hwmon*/temp1_input /sys/class/block/\"$pk\"/device/device/hwmon/hwmon*/temp1_input; do [ -r \"$h\" ] && awk '{printf \" (%.1f\u00b0C)\", $1/1000}' \"$h\" && break; done); printf '%s / %s (%s) %s%s\\n' \"$used\" \"$size\" \"$pct\" \"$fs\" \"$t\"; done | paste -sd '|' | sed 's/|/  |  /g'"
+            "text": "df -h --output=source,fstype,used,size,pcent,target | awk '!seen[$1]++' | while read -r src fs used size pct mnt; do case \"$src\" in /dev/sd*) ;; *) continue;; esac; case \"$mnt\" in /boot*|/efi*) continue;; esac; base=$(basename \"$src\" | sed -E 's/[0-9]+$//'); [ \"$(lsblk -nso TRAN \"/dev/$base\" 2>/dev/null | grep -m1 -o '[a-z][a-z]*')\" = sata ] || continue; t=$(for h in /sys/class/block/\"$base\"/device/hwmon/hwmon*/temp1_input /sys/class/block/\"$base\"/device/device/hwmon/hwmon*/temp1_input /sys/class/block/\"$base\"/device/*/hwmon/hwmon*/temp1_input; do [ -r \"$h\" ] && awk '{printf \" (%.1f\u00b0C)\", $1/1000}' \"$h\" && break; done); printf '%s / %s (%s) %s%s\n' \"$used\" \"$size\" \"$pct\" \"$fs\" \"$t\"; done | paste -sd '|' | sed 's/|/  |  /g'"
         },
         {
             "type": "command",
