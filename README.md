@@ -1,1 +1,1 @@
-My personal configuration
+My personal CachyOS configuration.
