@@ -1,2 +1,1 @@
-# dotfile
-My personal linux configuration
+My personal configuration
